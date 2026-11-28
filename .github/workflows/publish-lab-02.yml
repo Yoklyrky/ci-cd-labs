@@ -45,7 +45,7 @@ jobs:
           context: "lab-02/"
           file: "lab-02/Dockerfile"
           push: true
-          tags: ${{ steps.meta.output.tags }}
-          labels: ${{ steps.meta.output.labels }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 
 
