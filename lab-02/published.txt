@@ -1,1 +1,1 @@
-ghcr.io/yoklyrky/lab-2@sha256:ee3bbd1685b65bbfe9405bb1bd80e44620dec706
+ghcr.io/yoklyrky/lab-2@sha256:5069d15e08cd33489112ec55fb0ba57b11e0a7d50e7f9236982d5689ab45ff1d
