@@ -22,6 +22,9 @@ jobs:
   build:
     needs: tests
     runs-on: ubuntu-24.04
+    permissions:
+      content: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
@@ -38,9 +41,6 @@ jobs:
           name: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
-        permissions:
-          content: read
-          packages: write
         with:
           context: "lab-02/"
           file: "lab-02/Dockerfile"
