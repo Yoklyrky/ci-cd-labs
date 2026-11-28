@@ -14,9 +14,9 @@ jobs:
           python-version: 3.13
           cache: "pip"
       - run: |
-          python3 -m venv .venv
-          PATH="${pwd}/.venv/bin:$PATH"
-          pip install -r requirements-dev.txt requirements.txt
+          python3 -m venv lab-02/.venv
+          PATH="lab-02/.venv/bin:$PATH"
+          pip install -r lab-02/requirements-dev.txt lab-02/requirements.txt
       - run: |
           pytest lab-02/tests
   build:
@@ -38,6 +38,9 @@ jobs:
           name: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v6
+        permissions:
+          content: read
+          packages: write
         with:
           context: "lab-02/"
           file: "lab-02/Dockerfile"
