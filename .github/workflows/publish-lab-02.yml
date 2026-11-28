@@ -16,7 +16,7 @@ jobs:
       - run: |
           python3 -m venv lab-02/.venv
           PATH="lab-02/.venv/bin:$PATH"
-          pip install -r lab-02/requirements-dev.txt lab-02/requirements.txt
+          pip install -r lab-02/requirements-dev.txt -r lab-02/requirements.txt
       - run: |
           pytest lab-02/tests
   build:
