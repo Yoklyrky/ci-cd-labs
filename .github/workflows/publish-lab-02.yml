@@ -15,7 +15,7 @@ jobs:
           cache: "pip"
       - run: |
           python3 -m venv lab-02/.venv
-          PATH="lab-02/.venv/bin:$PATH"
+          echo "PATH=lab-02/.venv/bin:$PATH" >> "$GITHUB_ENV"
           pip install -r lab-02/requirements-dev.txt -r lab-02/requirements.txt
       - run: |
           PYTHONPATH=lab-02 python -m pytest lab-02/tests
