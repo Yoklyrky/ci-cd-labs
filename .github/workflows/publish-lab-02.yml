@@ -18,7 +18,7 @@ jobs:
           PATH="lab-02/.venv/bin:$PATH"
           pip install -r lab-02/requirements-dev.txt -r lab-02/requirements.txt
       - run: |
-          pytest lab-02/tests
+          PYTHONPATH=lab-02 python -m pytest lab-02/tests
   build:
     needs: tests
     runs-on: ubuntu-24.04
