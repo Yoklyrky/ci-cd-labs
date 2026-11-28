@@ -18,7 +18,7 @@ jobs:
           PATH="${pwd}/.venv/bin:$PATH"
           pip install -r requirements-dev.txt requirements.txt
       - run: |
-        python app.py
+          python app.py
   build:
     needs: tests
     runs-on: ubuntu-24.04
