@@ -1,0 +1,1 @@
+ghcr.io/yoklyrky/lab-2:sha-f958c7e
