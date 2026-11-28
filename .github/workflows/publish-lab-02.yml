@@ -14,9 +14,9 @@ jobs:
           python-version: 3.13
           cache: "pip"
       - run: |
-        python3 -m venv .venv
-        PATH="${pwd}/.venv/bin:$PATH"
-        pip install -r requirements-dev.txt requirements.txt
+          python3 -m venv .venv
+          PATH="${pwd}/.venv/bin:$PATH"
+          pip install -r requirements-dev.txt requirements.txt
       - run: |
         python app.py
   build:
