@@ -1,0 +1,1 @@
+ghcr.io/yoklyrky/lab-02:sha-fa885fd@sha256:68d556c6f013605bcafb06abaa45cd51de1eb00b66f006e6de2a97f9d75e5521
