@@ -13,12 +13,13 @@ jobs:
         with: 
           python-version: 3.13
           cache: "pip"
+          cache-dependency-path: |
+            lab-02/requirements.txt
+            lab-02/requirements-dev.txt
       - run: |
-          python3 -m venv lab-02/.venv
-          echo "PATH=lab-02/.venv/bin:$PATH" >> "$GITHUB_ENV"
           pip install -r lab-02/requirements-dev.txt -r lab-02/requirements.txt
       - run: |
-          PYTHONPATH=lab-02 python -m pytest lab-02/tests
+          PYTHONPATH=lab-02 python3 -m pytest lab-02/tests
   build:
     needs: tests
     runs-on: ubuntu-24.04
@@ -47,5 +48,7 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
 
