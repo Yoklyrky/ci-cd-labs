@@ -1,0 +1,74 @@
+name: "Build and test"
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: "number"
+        required: false
+        default: "3.13"
+      python-requirements:
+        type: "string"
+        required: false
+        default: ""
+      python-cache:
+        type: "string"
+        required: false
+        default: "pip"
+      python-cache-paths:
+        type: "string"
+        required: false
+        default: ""
+      scope:
+        type: "string"
+        required: true
+
+    outputs:
+      image-tag:
+        value: ${{ jobs.build.outputs.tags }}
+      image-labels:
+        value: ${{ jobs.build.outputs.labels }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-env
+        with: 
+          python-version: ${{ inputs.python-version }}
+          python-requirements: ${{ inputs.python-requirements }}
+          python-cache: ${{ inputs.python-cache }}
+          cache-dependency-path: ${{ inputs.python-cache-paths }}
+      - run: |
+          PYTHONPATH=lab-03 python3 -m pytest lab-03/tests
+  build:
+    needs: tests
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images:
+            ghcr.io/${{ github.repository_owner }}/lab-03
+          tags:
+            type=sha,prefix=sha-
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: "lab-03/"
+          file: "lab-03/Dockerfile"
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ inputs.scope }}
+          cache-to: type=gha,mode=max,scope=${{ inputs.scope }}

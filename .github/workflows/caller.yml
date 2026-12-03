@@ -1,0 +1,23 @@
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-n-test:
+    uses: ./.github/workflows/_build-and-test.yml
+    with:
+      python-requirements: |
+        lab-03/requirements.txt
+        lab-03/requirements-dev.txt
+      python-cache-paths: |
+        lab-03/requirements.txt
+        lab-03/requirements-dev.txt
+      scope: lab-03
+  publish-result:
+    runs-on: ubuntu-latest
+    needs: build-n-test
+    steps:
+      - run: |
+          echo "Tag: ${{needs.build-n-test.outputs.tag}}"
+          echo "Labels: ${{needs.build-n-test.outputs.labels}}"
+
