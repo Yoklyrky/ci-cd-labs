@@ -27,7 +27,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Compose up
         run: |
-          docker compose --wait --wait-timeout 60 -f lab-03/qa/compose.qa.yaml up 
+          docker compose -f lab-03/qa/compose.qa.yaml up --wait --wait-timeout 60
       - name: Run the suite
         run: |
           pip install pytest requests
