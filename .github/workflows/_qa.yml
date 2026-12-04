@@ -16,9 +16,11 @@ jobs:
       contents: read
       packages: read
     env:
-      QA_IMAGE: ghcr.io/${{ github.repository }}@${{ inputs.image-digest }}
+      GTHUB_REPOSITORY: ${{ github.repository }}
       QA_PROFILE: ${{ inputs.profile == 'partner' && 'partner' || '' }}
     steps:
+      - run: 
+          echo "QA_IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}@${{ inputs.image-digest }}" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
       - uses: docker/login-action@v3
         with:
