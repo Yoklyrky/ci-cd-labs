@@ -28,7 +28,7 @@ jobs:
           DIGEST: ${{ needs.build-and-test.outputs.digest }}
         run: |
           test -n "$DIGEST"
-          printf '%s\n' "$DIGEST" > lab-03/published.txt
+          printf '%s\n' "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lab-03@${DIGEST}" > lab-03/published.txt
           cat lab-03/published.txt
       - name: Commit published.txt
         run: |
