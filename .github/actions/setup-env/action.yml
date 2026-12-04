@@ -17,5 +17,5 @@ runs:
           lab-03/requirements.txt
           lab-03/requirements-dev.txt
 
-    - run: pip install --no-cache-dir -r lab-03/requirements.txt -r lab-03/requirements-dev.txt
+    - run: pip install -r lab-03/requirements.txt -r lab-03/requirements-dev.txt
       shell: bash

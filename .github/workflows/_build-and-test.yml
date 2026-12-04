@@ -53,5 +53,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          #cache-from: type=gha,scope=catshop
+          cache-from: type=gha,scope=catshop
           cache-to: type=gha,mode=max,scope=catshop
