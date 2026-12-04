@@ -1,23 +1,40 @@
 on:
   push:
-    branches: [main]
+    branches: [main, lab-03]
 
 jobs:
-  build-n-test:
+  build-and-test:
+    permissions:
+      contents: read
+      packages: write
     uses: ./.github/workflows/_build-and-test.yml
+  qa:
+    needs: build-and-test
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_qa.yml
     with:
-      python-requirements: |
-        lab-03/requirements.txt
-        lab-03/requirements-dev.txt
-      python-cache-paths: |
-        lab-03/requirements.txt
-        lab-03/requirements-dev.txt
-      scope: lab-03
-  publish-result:
+      image-digest: ${{ needs.build-and-test.outputs.digest }}
+  publish:
+    needs: [build-and-test, qa]
     runs-on: ubuntu-latest
-    needs: build-n-test
+    permissions:
+      contents: write
     steps:
-      - run: |
-          echo "Tag: ${{needs.build-n-test.outputs.tag}}"
-          echo "Labels: ${{needs.build-n-test.outputs.labels}}"
+      - uses: actions/checkout@v7
+      - name: Write the digest
+        env:
+          DIGEST: ${{ needs.build-and-test.outputs.digest }}
+        run: |
+          test -n "$DIGEST"
+          printf '%s\n' "$DIGEST" > lab-03/published.txt
+          cat lab-03/published.txt
+      - name: Commit published.txt
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lab-03/published.txt
+          git commit -m "ci: published digest"
+          git push
 
