@@ -1,0 +1,40 @@
+on:
+  push:
+    branches: [main, lab-03]
+
+jobs:
+  build-and-test:
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/_build-and-test.yml
+  qa:
+    needs: build-and-test
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/_qa.yml
+    with:
+      image-digest: ${{ needs.build-and-test.outputs.digest }}
+  publish:
+    needs: [build-and-test, qa]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write the digest
+        env:
+          DIGEST: ${{ needs.build-and-test.outputs.digest }}
+        run: |
+          test -n "$DIGEST"
+          printf '%s\n' "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lab-03@${DIGEST}" > lab-03/published.txt
+          cat lab-03/published.txt
+      - name: Commit published.txt
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lab-03/published.txt
+          git commit -m "ci: published digest"
+          git push
+
