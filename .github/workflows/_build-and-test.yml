@@ -30,7 +30,7 @@ on:
         value: ${{ jobs.build.outputs.labels }}
 
 jobs:
-  tests:
+  qa:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -43,7 +43,7 @@ jobs:
       - run: |
           PYTHONPATH=lab-03 python3 -m pytest lab-03/tests
   build:
-    needs: tests
+    needs: qa
     runs-on: ubuntu-24.04
     permissions:
       contents: read
