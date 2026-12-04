@@ -32,7 +32,7 @@ jobs:
       - run: |
           docker compose -f lab-03/qa/compose.qa.yaml up --wait --wait-timeout 60
       - run: |
-          pip install -r lab-03/requirements-dev.txt
+          pip install --no-cache-dir -r lab-03/requirements-dev.txt
           python3 -m pytest lab-03/qa -q --junitxml=qa-report.xml
       - if: always()
         uses: actions/upload-artifact@v4
