@@ -5,15 +5,6 @@ inputs:
   python-version:
     required: false
     default: "3.13"
-  python-requirements:
-    required: false
-    default: ""
-  python-cache:
-    required: false
-    default: "pip"
-  python-cache-paths:
-    required: false
-    default: ""
 
 runs:
   using: composite
@@ -21,15 +12,10 @@ runs:
     - uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python-version }}
-        cache: ${{ inputs.python-cache }}
-        cache-dependency-paths: ${{ inputs.python-cache != '' && inputs.python-cache-paths || '' }}
-    - if: ${{ inputs.python-requirements != '' }}
-      run: |
-        pip_args=()
-        while IFS= read -r file; do
-          [ -n "$file" ] && pip_args+=(-r "$file")
-        done < <(printf '%s\n' "${{ inputs.python-requirements }}" | tr ' ' '\n' | tr -s '\n')
-        pip install "${pip_args[@]}" 
-      shell: bash
-    - uses: docker/setup-buildx-action@v4
+        cache: pip
+        cache-dependency-path: |
+          lab-03/requirements.txt
+          lab-03/requirements-dev.txt
 
+    - run: pip install -r lab-03/requirements.txt -r lab-03/requirements-dev.txt
+      shell: bash
