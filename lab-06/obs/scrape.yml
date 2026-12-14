@@ -30,5 +30,5 @@ scrape_configs:
   #   scheme: https
   #   static_configs:
   #     - targets: ["grizik.tech"]
-  #       labels: {env: dev}
-  #   metrics_path: /<your-login>/dev/metrics
+  #       labels: {env: integration}
+  #   metrics_path: /<your-login>/integration/metrics/0

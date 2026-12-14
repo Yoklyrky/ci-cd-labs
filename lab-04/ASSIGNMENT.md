@@ -280,7 +280,7 @@ it into. The run summary prints the address it used; that is where you read it.
 
 This is **partial backend configuration**, and it is the point. A login or a lab
 number written into `backend.tf` is a file that can only ever hold one state —
-and lab 5 needs *one* configuration to serve three environments, which is the
+and lab 5 needs *one* configuration to serve three states, which is the
 same file with three different `-backend-config` values. A login typed by hand is
 also a `403` you cannot debug.
 

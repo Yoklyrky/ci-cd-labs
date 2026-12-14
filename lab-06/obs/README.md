@@ -26,6 +26,8 @@ query — and finding out that those are different skills is the point of the bo
 
 ```promql
 # 1. The tail, not the average. Run both and compare the numbers.
+#    (one copy here, so no `sum by (copy)` — on the course platform there are
+#    two copies per environment and every rate has to be summed over them)
 histogram_quantile(0.95, sum by (le) (rate(app_request_seconds_bucket[1m])))
 rate(app_request_seconds_sum[1m]) / rate(app_request_seconds_count[1m])
 

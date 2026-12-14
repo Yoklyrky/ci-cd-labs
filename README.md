@@ -12,7 +12,7 @@ already in it — what is **missing** from a lab folder is the work, and that is
 | `lab-02/` | test, build, publish | **Wed 25 Nov** | 10 |
 | `lab-03/` | a pipeline that does not repeat itself | **Wed 2 Dec** | 10 |
 | `lab-04/` | infrastructure as code, on the course server | **Fri 12 Dec** | 10 |
-| `lab-05/` | three environments, one artifact | **Wed 16 Dec** | 10 |
+| `lab-05/` | two environments, one artifact | **Wed 16 Dec** | 10 |
 | `lab-06/` | make it say how it is doing | **Fri 18 Dec** | 10 |
 | `lab-06/` **· the milestone** | the six labs, read as one thing | **Fri 18 Dec** | **40** |
 | | | | **100** |
@@ -21,7 +21,7 @@ All deadlines 23:59 Kyiv. Titles and dates can both move while the course is run
 table is the one that is right, and each lab's own `ASSIGNMENT.md` repeats it.
 
 **There is no separate final.** Lab 6 is the milestone project: 10 points as a lab, and 40 more for
-what the other five already built — one pipeline that goes from a commit to three running
+what the other five already built — one pipeline that goes from a commit to two running
 environments, the answers you wrote in six pull requests, and the setup judged as a whole. It asks
 for no new work. `lab-06/ASSIGNMENT.md` section 3 is the whole rubric, and it is worth reading in
 week one rather than in the last week, because almost everything it scores is something you either
