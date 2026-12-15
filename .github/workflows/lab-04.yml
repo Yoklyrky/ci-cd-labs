@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: kse-ci-cd-basics-course/catshop-grader/.github/workflows/lab-04-deploy.yml@v1
+    uses: yoklyrky/catshop-grader/.github/workflows/lab-04-deploy.yml@v1
     with:
       # Where the Terraform is, and what the state is called. The state name is
       # yours to choose; it is the last segment of the address your state lives
