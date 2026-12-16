@@ -1,0 +1,43 @@
+name: qa
+on:
+  workflow_call:
+    inputs:
+      image-digest:
+        type: string
+        required: true
+      profile:
+        type: string
+        default: ""
+
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      QA_PROFILE: ${{ inputs.profile == 'partner' && 'partner' || '' }}
+    steps:
+      - run: 
+          echo "QA_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/lab-03@${{ inputs.image-digest }}" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          cache: pip
+      - run: |
+          docker compose -f lab-03/qa/compose.qa.yaml up --wait --wait-timeout 60
+      - run: |
+          pip install -r lab-03/requirements-dev.txt
+          python3 -m pytest lab-03/qa -q --junitxml=qa-report.xml
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report-${{ inputs.profile }}
+          path: qa-report.xml
+      - if: always()
+        run: docker compose -f lab-03/qa/compose.qa.yaml down -v
