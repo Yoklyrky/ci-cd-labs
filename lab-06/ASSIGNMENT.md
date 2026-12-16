@@ -45,6 +45,25 @@ course one sees. You change `lab-05/app/app.py` and `lab-05/**/nginx.conf.tftpl`
 
 ---
 
+## These checks wait to be asked
+
+Lab 6's work is in `lab-05/`, because lab 6 changes what lab 5 deployed rather than building its
+own thing. That means `lab 6 · checks` watches the same folder lab 5 does -- so until this lab is
+started, it would go red on every push that was working on lab 5, over work nobody had asked for.
+
+It does not. **The four sections are skipped, not failed, until you start the lab.** Two ways to
+ask for them:
+
+| | |
+|---|---|
+| **Run them by hand** | Actions -> **lab 6 · checks** -> Run workflow. The `section` dropdown takes one section or `all`, from any branch, and answers whether or not you have started. Nothing here deploys |
+| **Start the lab** | write `lab-06/QUERIES.md`, which section 2 asks for anyway. From then on every push runs these checks, which is the loop you want once you are in lab 6 |
+
+A skipped run says `lab 6 not started` and tells you both of those. If you see that on a lab-5
+push, it is doing its job.
+
+---
+
 ## What the platform already asks you for
 
 **Four addresses, and they are all your one port.** Two environments, two copies inside each:
