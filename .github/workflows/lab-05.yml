@@ -233,7 +233,7 @@ jobs:
           for i in $(seq 1 15); do curl -fsS -m 5 "$BASE/ready" >/dev/null && break; sleep 2; done
           ready=$(curl -fsS -m 5 "$BASE/ready") || { echo "::error::$BASE/ready does not answer 200"; exit 1; }
           for round in $(seq 1 6); do
-            copies=$(for i in $(seq 1 8); do curl -fsS -m 5 "$BASE/whoami" | jq -r .instance; done | sort -u | tr '\n' ' ')
+            copies=$(for i in $(seq 1 8); do curl -fsS -m 5 "$BASE/whoami" | jq -r .instance || true; done | sort -u | tr '\n' ' ')
             [ "$(wc -w <<<"$copies")" -ge 2 ] && break
             sleep 3
           done

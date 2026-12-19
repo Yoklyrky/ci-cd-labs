@@ -1,0 +1,34 @@
+resolver 127.0.0.11 valid=10s ipv6=off;
+
+upstream app_backends {
+%{ for b in backends ~}
+    server ${b}:${app_port};
+%{ endfor ~}
+}
+
+server {
+    listen 80;
+
+    add_header X-Served-By $upstream_addr always;
+
+%{ for i, b in backends ~}
+    location = /metrics/${i} {
+        set $copy ${b}:${app_port};
+        proxy_pass http://$copy/metrics;
+
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+%{ endfor ~}
+    location / {
+        proxy_pass http://app_backends;
+
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
