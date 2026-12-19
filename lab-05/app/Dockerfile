@@ -6,4 +6,6 @@ ADD --chown=appuser:nogroup requirements.txt .
 RUN pip install --no-cache -r requirements.txt
 ADD --chown=appuser:nogroup app.py .
 EXPOSE 8080
+ARG GIT_SHA=unknown
+ENV GIT_SHA=$GIT_SHA
 CMD [ "python3", "app.py" ]

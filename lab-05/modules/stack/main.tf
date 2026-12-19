@@ -71,6 +71,7 @@ resource "docker_container" "app" {
     "APP_SECRET=${var.app_secret}",
     "CAT_GREETING=${var.cat_greeting}",
     "APP_ENV=${var.name}",
+    "IMAGE_DIGEST=${split("@", var.image)[1]}",
   ]
 }
 
