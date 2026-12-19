@@ -13,8 +13,8 @@ server {
 
 %{ for i, b in backends ~}
     location = /metrics/${i} {
-        set $backend_${i} ${b}:${app_port};
-        proxy_pass http://$backend_${i}/metrics;
+        set $copy ${b}:${app_port};
+        proxy_pass http://$copy/metrics;
 
         proxy_set_header Host              $host;
         proxy_set_header X-Real-IP         $remote_addr;

@@ -1,47 +1,48 @@
-"""
-Marsik's spaceship shop, now with more than one of it.
-
-Lab 4 ran this somewhere. Lab 5 runs it TWICE, in two environments, from one
-image, and the only difference between the two is what the environment handed
-it. Lab 6 adds Prometheus metrics and structured JSON logging.
-
-    /health    nothing            is the process alive
-    /ready     THE CONFIGURATION  a hash of what this copy was started with
-    /whoami    WHICH COPY         the hostname answering
-    /version   WHICH BYTES        the digest this image was deployed as
-    /visits    OUR state          a counter, in this environment's own database
-    /cats      the shop           the catalogue, with this environment's greeting
-    /metrics   OBSERVABILITY      Prometheus text format metrics
-"""
 import hashlib
 import json
+import logging
 import os
 import socket
 import time
 import uuid
 from pathlib import Path
 
-from flask import Flask, Response, g, has_request_context, jsonify, request
+from flask import Flask, Response, g, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from werkzeug.exceptions import HTTPException
+from werkzeug.serving import make_server
 
 app = Flask(__name__)
 
-# ── what the environment decides ─────────────────────────────────────────────
 APP_ENV = os.environ.get("APP_ENV", "local")
-
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "info")
 CAT_GREETING = os.environ.get("CAT_GREETING", "meow")
 CATS_PER_PAGE = int(os.environ.get("CATS_PER_PAGE", "3"))
-
 APP_SECRET = os.environ.get("APP_SECRET", "")
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
-
 GIT_SHA = os.environ.get("GIT_SHA", "unknown")
 IMAGE_DIGEST = os.environ.get("IMAGE_DIGEST", "unknown")
-
 DB_RETRIES = int(os.environ.get("DB_RETRIES", "30"))
 COUNTER_FILE = Path(os.environ.get("COUNTER_FILE", "/tmp/visits.txt"))
+
+BUCKETS = [0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.5, 1.0, 3.0]
+
+REQUESTS = Counter("app_requests_total", "Requests served.", ["route", "status"])
+ERRORS = Counter("app_errors_total", "Requests that failed with a 5xx.")
+LATENCY = Histogram("app_request_seconds", "Request latency.", buckets=BUCKETS)
+
+logging.getLogger("werkzeug").disabled = True
+
+
+def log(level, msg, **kw):
+    print(
+        json.dumps(
+            {"ts": time.time(), "level": level, "msg": msg, "env": APP_ENV, **kw},
+            separators=(",", ":"),
+        ),
+        flush=True,
+    )
+
 
 CATALOGUE = [
     {"sku": "cat-001", "name": "Marsik", "price": 42.0},
@@ -51,119 +52,7 @@ CATALOGUE = [
     {"sku": "cat-005", "name": "Lapka", "price": 61.0},
 ]
 
-# ── observability metrics (bounded labels only, never request_id) ────────────
-# Custom buckets tuned for a fast Flask API + single local Postgres query:
-# finer resolution between 5ms and 100ms than Prometheus defaults.
-LATENCY_BUCKETS = (0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5)
 
-REQUESTS_TOTAL = Counter(
-    "app_requests_total",
-    "Total HTTP requests handled by the application.",
-    ["method", "route", "status"],
-)
-
-ERRORS_TOTAL = Counter(
-    "app_errors_total",
-    "Total HTTP 5xx server errors handled by the application.",
-    ["method", "route"],
-)
-
-REQUEST_SECONDS = Histogram(
-    "app_request_seconds",
-    "HTTP request latency in seconds.",
-    ["method", "route"],
-    buckets=LATENCY_BUCKETS,
-)
-
-
-def log_json(level, message, **extra):
-    """Write a single structured JSON log line to stdout."""
-    record = {
-        "level": level,
-        "message": message,
-        "request_id": getattr(g, "request_id", None) if has_request_context() else None,
-        "env": APP_ENV,
-    }
-    record.update(extra)
-    print(json.dumps(record, separators=(",", ":")), flush=True)
-
-
-def _route_label():
-    """Return the matched Flask URL rule, or 'unmatched' for unknown paths."""
-    if request.url_rule is not None:
-        return request.url_rule.rule
-    return "unmatched"
-
-
-@app.before_request
-def _start_request():
-    g.start_time = time.perf_counter()
-    g.request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
-    log_json(
-        "info",
-        "request started",
-        method=request.method,
-        path=request.path,
-        route=_route_label(),
-        forwarded_for=request.headers.get("X-Forwarded-For"),
-    )
-
-
-@app.after_request
-def _finish_request(response):
-    request_id = getattr(g, "request_id", None)
-    if request_id:
-        response.headers["X-Request-ID"] = request_id
-
-    duration = time.perf_counter() - getattr(g, "start_time", time.perf_counter())
-    route = _route_label()
-    status = response.status_code
-
-    if route != "/metrics":
-        REQUESTS_TOTAL.labels(method=request.method, route=route, status=str(status)).inc()
-        REQUEST_SECONDS.labels(method=request.method, route=route).observe(duration)
-        if status >= 500:
-            ERRORS_TOTAL.labels(method=request.method, route=route).inc()
-
-    level = "error" if status >= 500 else "info"
-    log_json(
-        level,
-        "request finished",
-        method=request.method,
-        path=request.path,
-        route=route,
-        status=status,
-        duration_ms=round(duration * 1000, 3),
-    )
-    return response
-
-
-@app.errorhandler(HTTPException)
-def _handle_http_exception(exc):
-    """Preserve real HTTP status codes (e.g. 404) so they never become 500."""
-    log_json(
-        "warning",
-        exc.description,
-        status=exc.code,
-        route=_route_label(),
-    )
-    return jsonify(error=exc.name, message=exc.description), exc.code
-
-
-@app.errorhandler(Exception)
-def _handle_unexpected_exception(exc):
-    """Log unexpected server errors as JSON and return 500."""
-    log_json(
-        "error",
-        f"unhandled exception: {exc}",
-        status=500,
-        route=_route_label(),
-        error_type=type(exc).__name__,
-    )
-    return jsonify(error="Internal Server Error"), 500
-
-
-# ── config helpers ───────────────────────────────────────────────────────────
 def fingerprint(value):
     if not value:
         return "unset"
@@ -182,7 +71,6 @@ def config_hash():
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
-# ── storage ──────────────────────────────────────────────────────────────────
 def _db():
     import psycopg
 
@@ -197,12 +85,12 @@ def init_db():
                     "CREATE TABLE IF NOT EXISTS visits ("
                     "  id serial PRIMARY KEY, at timestamptz DEFAULT now())"
                 )
-            log_json("info", f"db ready after {attempt} attempt(s)")
+            log("info", "db ready", attempts=attempt)
             return True
         except Exception as exc:  # noqa: BLE001
-            log_json("warning", f"db not ready ({attempt}/{DB_RETRIES}): {exc}")
+            log("warning", "db not ready", attempt=attempt, error=str(exc)[:200])
             time.sleep(1)
-    log_json("error", "giving up on the database — /visits will answer 503")
+    log("error", "giving up on the database, /visits will answer 503")
     return False
 
 
@@ -220,15 +108,58 @@ def bump_file():
     return n
 
 
-# ── routes ───────────────────────────────────────────────────────────────────
-@app.get("/health")
-def health():
-    return "ok\n"
+@app.before_request
+def start():
+    g.rid = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:16]
+    g.start = time.perf_counter()
+    if request.path != "/metrics":
+        log(
+            "info",
+            "request started",
+            request_id=g.rid,
+            method=request.method,
+            path=request.path,
+        )
+
+
+@app.after_request
+def finish(resp):
+    route = request.url_rule.rule if request.url_rule else "unmatched"
+    resp.headers["X-Request-ID"] = g.rid
+    if route == "/metrics":
+        return resp
+    took = time.perf_counter() - g.start
+    REQUESTS.labels(route=route, status=str(resp.status_code)).inc()
+    LATENCY.observe(took)
+    if resp.status_code >= 500:
+        ERRORS.inc()
+    log(
+        "error" if resp.status_code >= 500 else "info",
+        "request finished",
+        request_id=g.rid,
+        route=route,
+        status=resp.status_code,
+        seconds=round(took, 4),
+    )
+    return resp
+
+
+@app.errorhandler(Exception)
+def failed(exc):
+    if isinstance(exc, HTTPException):
+        return exc
+    log("error", "unhandled error", request_id=g.rid, error=str(exc)[:200])
+    return jsonify(error="internal error"), 500
 
 
 @app.get("/metrics")
 def metrics():
-    return Response(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
+    return Response(generate_latest(), content_type=CONTENT_TYPE_LATEST)
+
+
+@app.get("/health")
+def health():
+    return "ok\n"
 
 
 @app.get("/ready")
@@ -249,7 +180,6 @@ def ready():
                 conn.execute("SELECT 1")
         return jsonify(ready=True, **body)
     except Exception as exc:  # noqa: BLE001
-        log_json("error", f"readiness check failed: {exc}")
         return jsonify(ready=False, error=str(exc)[:200], **body), 503
 
 
@@ -260,7 +190,7 @@ def whoami():
         env=APP_ENV,
         instance=os.environ.get("INSTANCE_ID", socket.gethostname()),
         forwarded_for=request.headers.get("X-Forwarded-For"),
-        request_id=g.request_id,
+        request_id=g.rid,
     )
 
 
@@ -275,21 +205,20 @@ def visits():
         n = bump_db() if DATABASE_URL else bump_file()
         return jsonify(visits=n, store="postgres" if DATABASE_URL else "file", env=APP_ENV)
     except Exception as exc:  # noqa: BLE001
-        log_json("error", f"visits query failed: {exc}")
         return jsonify(error=str(exc)[:200], store="postgres" if DATABASE_URL else "file"), 503
 
 
 @app.get("/cats")
 def cats():
     page = max(1, int(request.args.get("page", "1")))
-    start = (page - 1) * CATS_PER_PAGE
+    start_idx = (page - 1) * CATS_PER_PAGE
     return jsonify(
         greeting=CAT_GREETING,
         env=APP_ENV,
         page=page,
         per_page=CATS_PER_PAGE,
         total=len(CATALOGUE),
-        cats=CATALOGUE[start : start + CATS_PER_PAGE],
+        cats=CATALOGUE[start_idx : start_idx + CATS_PER_PAGE],
     )
 
 
@@ -297,11 +226,11 @@ if __name__ == "__main__":
     if DATABASE_URL:
         init_db()
     port = int(os.environ.get("PORT", "8080"))
-    log_json(
+    log(
         "info",
-        f"catshop up on {port}",
+        "catshop up",
         port=port,
         config=config_hash(),
         store="postgres" if DATABASE_URL else str(COUNTER_FILE),
     )
-    app.run(host="0.0.0.0", port=port, threaded=True)
+    make_server("0.0.0.0", port, app, threaded=True).serve_forever()
