@@ -221,7 +221,7 @@ jobs:
       - name: it answers, with the digest it was given
         if: env.APPLY == 'true'
         env:
-          BASE: ${{ steps.cert.outputs.url }}/${{ github.job }}
+          BASE: ${{ steps.cert.outputs.url }}${{ github.job }}
           WANT: ${{ needs.resolve.outputs.digest }}
         run: |
           set -uo pipefail
