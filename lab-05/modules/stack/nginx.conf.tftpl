@@ -1,3 +1,5 @@
+resolver 127.0.0.11 valid=10s ipv6=off;
+
 upstream app_backends {
 %{ for b in backends ~}
     server ${b}:${app_port};
