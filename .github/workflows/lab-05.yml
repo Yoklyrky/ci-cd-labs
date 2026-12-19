@@ -255,6 +255,9 @@ jobs:
       - name: remove images no container uses
         if: env.APPLY == 'true' && github.job == 'prod'
         run: docker image prune -af
+      - name: small change for PR
+        run: echo ''
+
 
   prod:
     name: prod
