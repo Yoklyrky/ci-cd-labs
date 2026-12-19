@@ -1,0 +1,4 @@
+- **Image digest:** `ghcr.io/yoklyrky/ci-cd-labs-lab-05@sha256:d59d4a58789e22484a2064cadef2efe1f1b37dfbe814b6b72a8ec3786d9b11c7`
+- **Integration deployment URL:** https://grizik.tech/Yoklyrky/integration/
+- **Prod deployment URL:** https://grizik.tech/Yoklyrky/prod/
+- **Workflow run:** https://github.com/Yoklyrky/ci-cd-labs/actions/runs/50491572282
