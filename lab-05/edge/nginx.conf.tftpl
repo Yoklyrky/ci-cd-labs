@@ -3,10 +3,37 @@ resolver 127.0.0.11 valid=10s ipv6=off;
 server {
     listen 80;
 
-    # Required by Caddy health_uri /health; otherwise the whole prefix returns 503
     location = /health {
         default_type text/plain;
         return 200 "ok\n";
+    }
+
+    location ~ ^/integration/metrics(/|$) {
+        if ($http_x_forwarded_for != "") {
+            return 403;
+        }
+        set $integration_upstream ${integration_proxy}:80;
+        rewrite ^/integration/(.*)$ /$1 break;
+        proxy_pass http://$integration_upstream;
+
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    location ~ ^/prod/metrics(/|$) {
+        if ($http_x_forwarded_for != "") {
+            return 403;
+        }
+        set $prod_upstream ${prod_proxy}:80;
+        rewrite ^/prod/(.*)$ /$1 break;
+        proxy_pass http://$prod_upstream;
+
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 
     location /integration/ {
