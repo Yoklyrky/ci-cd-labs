@@ -1,0 +1,21 @@
+name: setup-env
+description: "Sets environment for the lab-03 actions"
+
+inputs:
+  python-version:
+    required: false
+    default: "3.13"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v7
+      with:
+        python-version: ${{ inputs.python-version }}
+        cache: pip
+        cache-dependency-path: |
+          lab-03/requirements.txt
+          lab-03/requirements-dev.txt
+
+    - run: pip install -r lab-03/requirements.txt -r lab-03/requirements-dev.txt
+      shell: bash
