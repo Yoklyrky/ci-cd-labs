@@ -16,7 +16,7 @@ variable "image" {
 
 variable "app_port" {
   type    = number
-  default = 8000
+  default = 8080
 }
 
 variable "replicas" {
