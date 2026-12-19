@@ -255,6 +255,20 @@ jobs:
       - name: remove images no container uses
         if: env.APPLY == 'true' && github.job == 'prod'
         run: docker image prune -af
+        
+      - name: Debug containers and logs on failure
+        if: failure()
+        env:
+          DOCKER_HOST: ${{ env.DOCKER_HOST }}
+        run: |
+          echo "=== Containers ==="
+          docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+
+          echo "=== Recent logs from every container ==="
+          for c in $(docker ps -a --format '{{.Names}}'); do
+            echo "--- LOGS: $c ---"
+            docker logs --tail 30 "$c" 2>&1 || true
+          done
 
   prod:
     name: prod
