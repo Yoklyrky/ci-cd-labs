@@ -29,3 +29,12 @@ variable "app_secret" {
 variable "cat_greeting" {
   type = string
 }
+
+variable "registry_username" {
+  type = string
+}
+
+variable "registry_password" {
+  type      = string
+  sensitive = true
+}
